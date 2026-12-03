@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A containerized regression-testing system: parallel multi-configuration test runs in CI, one filterable daily report correlated to source changes, served from a $0 serverless stack.">
+<title>Regression Tester — containerized CI regression reporting</title>
+<style>
+:root{--ink:#1a2e1e;--muted:#5a6e60;--accent:#2a7a4b;--paper:#f4f7f5;--card:#fff;--line:#d5d9d6}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper);line-height:1.6}
+.hero{padding:3.5rem 1.25rem 2.5rem;text-align:center;background:#e6ece8}
+.hero h1{margin:.25rem 0 .75rem;font-size:clamp(1.9rem,5vw,3rem);line-height:1.15}
+.hero p{max-width:720px;margin:.6rem auto}
+.cta{display:inline-block;margin-top:1rem;padding:.6rem 1.2rem;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font-weight:700}
+main{max-width:860px;margin:0 auto;padding:2em 1em 3em}
+h2{font-size:clamp(1.3rem,3vw,1.7rem);margin:2em 0 .6em}
+h3{margin:1.4em 0 .4em}
+p,li{max-width:70ch}
+.muted{color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;gap:.5rem;align-items:stretch;margin:1rem 0}
+.step{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem;flex:1 1 140px}
+.step b{display:block;margin-bottom:.25rem}
+.arrow{align-self:center;color:var(--accent);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem}
+.card h3{margin-top:0}
+table{border-collapse:collapse;width:100%;background:var(--card)}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+th{background:#e6ece8}
+code{background:#e6ece8;padding:.1rem .35rem;border-radius:4px;font-size:.92em}
+footer{max-width:860px;margin:0 auto;padding:0 1em 2.5em;color:var(--muted);text-align:center}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header class="hero">
+<h1>Regression Tester</h1>
+<p>A containerized regression-testing system that installs several configurations of a web application in parallel, runs thousands of tests against each, and publishes one filterable daily report correlated to the source changes that triggered it — hosted entirely on a $0 serverless stack.</p>
+<a class="cta" href="https://regression-reports.pages.dev">View the live dashboard</a>
+</header>
+<main>
+
+<h2>The problem</h2>
+<p>The system under test generates three production websites from one codebase (different content configurations, same generator). Every generator change risks silently breaking generated pages across all three sites. The regression tester answers three questions after every change, every day:</p>
+<ul>
+<li>Did anything that used to work break? (3,630 page-level tests)</li>
+<li>Where exactly did it break — which configuration, which page, which failure?</li>
+<li>What source change is it correlated with?</li>
+</ul>
+
+<h2>How it works</h2>
+<div class="flow">
+<div class="step"><b>1 · Resolve</b>Pin the exact source commit; diff against the previous run's commit to list changed files and areas.</div>
+<div class="arrow">→</div>
+<div class="step"><b>2 · Install ×3</b>Each configuration builds in its own Docker Compose stack (generator + web + Redis), in parallel CI jobs.</div>
+<div class="arrow">→</div>
+<div class="step"><b>3 · Test</b>Unit, per-page snapshot, and smoke suites run against each generated site; results stream live progress to the dashboard.</div>
+<div class="arrow">→</div>
+<div class="step"><b>4 · Report</b>One aggregated report: KPIs, failure distribution across the last 10 runs, full filterable results, Allure history trends.</div>
+<div class="arrow">→</div>
+<div class="step"><b>5 · Gate</b>The run fails red if any test regressed — after publishing, so a red run still produces its full report.</div>
+</div>
+
+<h2>Design highlights</h2>
+<div class="grid">
+<div class="card"><h3>Baselines without copies</h3><p>Accepted baselines are pinned commits of the public output repositories — no snapshot copies to drift. Each run derives baseline snapshots and row counts from the pinned checkout at runtime; promotion is a reviewed pull request that moves the pin.</p></div>
+<div class="card"><h3>Error Distribution Table</h3><p>Failures pivot by normalized failure signature across the last 10 runs: newest errors top-left, totals on the top and left, every count deep-linking to the first occurrence in the full report. One glance separates a new break from an old one.</p></div>
+<div class="card"><h3>Live progress</h3><p>Long runs stream per-configuration stage and test counts to the dashboard through object-storage progress events — no extra server, no polling of the CI API, visible within seconds.</p></div>
+<div class="card"><h3>Allure history that survives CI</h3><p>Each run stores one gzipped single-file Allure report (~2.8 MB) in object storage with a rolling history chain, so trend charts span years after CI artifacts expire. Per-configuration test identities keep parallel results from collapsing into each other.</p></div>
+<div class="card"><h3>Performance engineering</h3><p>A parallel site mirror replaced sequential <code>wget</code> crawling (byte-identical snapshots, 5–10× faster fetch); snapshot parsing fans out over a process pool; the deployed-state diff reads a repository checkout instead of mirroring the internet. Whole run: ~7 minutes for 3,630 tests.</p></div>
+<div class="card"><h3>Failure-proof reporting</h3><p>Network steps (package fetches, deploys, uploads) run with bounded retries and per-attempt timeouts after a real 13-minute registry hang; the regression verdict is always computed even if an infrastructure step fails.</p></div>
+</div>
+
+<h2>Cost: $0/month, by design</h2>
+<table>
+<tr><th>Piece</th><th>Service</th><th>Why it stays free</th></tr>
+<tr><td>CI compute</td><td>GitHub Actions</td><td>~7 runner-minutes per daily run, well inside the free allowance</td></tr>
+<tr><td>Report storage</td><td>Cloudflare R2</td><td>~1 GB/year of reports in a 10 GB free tier; no egress fees; 5-year retention with automatic pruning</td></tr>
+<tr><td>Dashboard hosting</td><td>Cloudflare Pages + Worker</td><td>Static site + a thin read-only API over R2; unlimited static requests</td></tr>
+<tr><td>Always-on server</td><td>None</td><td>Progress, history, and publishing are all event-driven object-storage writes</td></tr>
+</table>
+
+<h2>Stack</h2>
+<p>GitHub Actions (matrix jobs, scheduled + dispatched runs) · Docker Compose · Python (pytest, Allure) · Cloudflare R2 + Pages + Workers · vanilla JS dashboard (no framework, no build step).</p>
+
+<h2>What it caught</h2>
+<p>On its first run the system flagged a real defect class in its own harness (a generated <code>robots.txt</code> fallback page being counted as an unbaselined page) — the gate went red, the report pinpointed all three occurrences, and the fix landed the same evening. It has since caught mirror-coverage gaps and reporting-pipeline failures the same way: red run, precise location, same-day fix.</p>
+
+<p class="muted">Built and operated as a personal project; runs daily against three production websites. The dashboard linked above is the live system, not a demo.</p>
+</main>
+<footer>
+<p><a href="https://dwongk.github.io/">← All projects</a> · <a href="https://github.com/dwongk/dwongk.github.io/discussions">Leave feedback</a></p>
+</footer>
+</body>
+</html>
