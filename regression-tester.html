@@ -62,13 +62,13 @@ footer a{color:var(--accent)}
 <main>
 <figure class="shot">
 <a href="https://regression-reports.pages.dev"><img src="regression-tester-dashboards.png" alt="Collage of the two live dashboards: the Cloudflare report dashboard with run KPIs and the Grafana observability dashboard with container metrics" width="1200" height="627"></a>
-<figcaption>The two live dashboards: the <a href="https://regression-reports.pages.dev">Cloudflare report dashboard</a> — KPIs, error-signature triage, five years of Allure history — and the <a href="https://azurecatamaran3596.grafana.net/public-dashboards/bef3914ede7047e4a25df591efe9b669">Grafana observability layer</a> watching every run's containers, metrics, and logs.</figcaption>
+<figcaption>The two live dashboards: the <a href="https://regression-reports.pages.dev">Cloudflare report dashboard</a> — KPIs, error-signature triage, five years of Allure history — and the <a href="https://azurecatamaran3596.grafana.net/public-dashboards/bef3914ede7047e4a25df591efe9b669">Grafana observability layer</a> watching every run's containers, metrics, and logs. Build numbers count every run since launch, including the Dec 2–3 bring-up runs; Grafana's Runs (14d) counts only runs since its metrics layer started on Dec 3 (build 22) — hence Build 42 beside 21 runs.</figcaption>
 </figure>
 
 <h2>The problem</h2>
 <p>The system under test generates three production websites from one codebase (different content configurations, same generator). Every generator change risks silently breaking generated pages across all three sites. The regression tester answers three questions after every change, every day:</p>
 <ul>
-<li>Did anything that used to work break? (3,630 page-level tests)</li>
+<li>Did anything that used to work break? (3,954 page-level tests)</li>
 <li>Where exactly did it break — which configuration, which page, which failure?</li>
 <li>What source change is it correlated with?</li>
 </ul>
@@ -92,7 +92,7 @@ footer a{color:var(--accent)}
 <div class="card"><h3>Error Distribution Table</h3><p>Failures pivot by normalized failure signature across the last 10 runs: newest errors top-left, totals on the top and left, every count deep-linking to the first occurrence in the full report. One glance separates a new break from an old one.</p></div>
 <div class="card"><h3>Live progress</h3><p>Long runs stream per-configuration stage and test counts to the dashboard through object-storage progress events — no extra server, no polling of the CI API, visible within seconds.</p></div>
 <div class="card"><h3>Allure history that survives CI</h3><p>Each run stores one gzipped single-file Allure report (~2.8 MB) in object storage with a rolling history chain, so trend charts span years after CI artifacts expire. Per-configuration test identities keep parallel results from collapsing into each other.</p></div>
-<div class="card"><h3>Performance engineering</h3><p>A parallel site mirror replaced sequential <code>wget</code> crawling (byte-identical snapshots, 5–10× faster fetch); snapshot parsing fans out over a process pool; the deployed-state diff reads a repository checkout instead of mirroring the internet. Whole run: ~7 minutes for 3,630 tests.</p></div>
+<div class="card"><h3>Performance engineering</h3><p>A parallel site mirror replaced sequential <code>wget</code> crawling (byte-identical snapshots, 5–10× faster fetch); snapshot parsing fans out over a process pool; the deployed-state diff reads a repository checkout instead of mirroring the internet. Whole run: ~6 minutes for 3,954 tests.</p></div>
 <div class="card"><h3>Failure-proof reporting</h3><p>Network steps (package fetches, deploys, uploads) run with bounded retries and per-attempt timeouts after a real 13-minute registry hang; the regression verdict is always computed even if an infrastructure step fails.</p></div>
 </div>
 
@@ -104,7 +104,7 @@ footer a{color:var(--accent)}
 <h2>Cost: $0/month, by design</h2>
 <table>
 <tr><th>Piece</th><th>Service</th><th>Why it stays free</th></tr>
-<tr><td>CI compute</td><td>GitHub Actions</td><td>~7 runner-minutes per daily run, well inside the free allowance</td></tr>
+<tr><td>CI compute</td><td>GitHub Actions</td><td>~6 runner-minutes per daily run, well inside the free allowance</td></tr>
 <tr><td>Report storage</td><td>Cloudflare R2</td><td>~1 GB/year of reports in a 10 GB free tier; no egress fees; 5-year retention with automatic pruning</td></tr>
 <tr><td>Dashboard hosting</td><td>Cloudflare Pages + Worker</td><td>Static site + a thin read-only API over R2; unlimited static requests</td></tr>
 <tr><td>Observability</td><td>Grafana Cloud (Free)</td><td>~250 billable metric series against a 10,000 free-tier cap; a few MB of logs per run against 50 GB; 14-day retention by design</td></tr>
