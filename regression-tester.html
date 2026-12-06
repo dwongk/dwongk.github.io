@@ -10,6 +10,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="A containerized regression-testing system: parallel multi-configuration test runs in CI, one filterable daily report correlated to source changes, Grafana observability over every run, served from a $0 serverless stack.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Regression Tester — containerized CI regression reporting">
+<meta property="og:description" content="A containerized regression-testing system: parallel multi-configuration test runs in CI, one filterable daily report correlated to source changes, Grafana observability over every run, served from a $0 serverless stack.">
+<meta property="og:url" content="https://dwongk.github.io/regression-tester.html">
+<meta property="og:image" content="https://dwongk.github.io/regression-tester-dashboards.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Collage of the regression tester's Cloudflare report dashboard and Grafana observability dashboard">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://dwongk.github.io/regression-tester-dashboards.png">
 <title>Regression Tester — containerized CI regression reporting</title>
 <style>
 :root{--ink:#1a2e1e;--muted:#5a6e60;--accent:#2a7a4b;--paper:#f4f7f5;--card:#fff;--line:#d5d9d6}
@@ -38,6 +48,9 @@ th{background:#e6ece8}
 code{background:#e6ece8;padding:.1rem .35rem;border-radius:4px;font-size:.92em}
 footer{max-width:860px;margin:0 auto;padding:0 1em 2.5em;color:var(--muted);text-align:center}
 footer a{color:var(--accent)}
+.shot{margin:1.5rem 0}
+.shot img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px}
+.shot figcaption{color:var(--muted);font-size:.9em;margin-top:.5rem;text-align:center}
 </style>
 </head>
 <body>
@@ -47,6 +60,10 @@ footer a{color:var(--accent)}
 <a class="cta" href="https://regression-reports.pages.dev">View the live dashboard</a><a class="cta alt" href="https://azurecatamaran3596.grafana.net/public-dashboards/bef3914ede7047e4a25df591efe9b669">View the Grafana dashboard</a>
 </header>
 <main>
+<figure class="shot">
+<a href="https://regression-reports.pages.dev"><img src="regression-tester-dashboards.png" alt="Collage of the two live dashboards: the Cloudflare report dashboard with run KPIs and the Grafana observability dashboard with container metrics" width="1200" height="627"></a>
+<figcaption>The two live dashboards: the <a href="https://regression-reports.pages.dev">Cloudflare report dashboard</a> — KPIs, error-signature triage, five years of Allure history — and the <a href="https://azurecatamaran3596.grafana.net/public-dashboards/bef3914ede7047e4a25df591efe9b669">Grafana observability layer</a> watching every run's containers, metrics, and logs.</figcaption>
+</figure>
 
 <h2>The problem</h2>
 <p>The system under test generates three production websites from one codebase (different content configurations, same generator). Every generator change risks silently breaking generated pages across all three sites. The regression tester answers three questions after every change, every day:</p>
